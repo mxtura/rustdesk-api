@@ -274,8 +274,8 @@ func (ct *Peer) SimpleData(c *gin.Context) {
 		return
 	}
 	res := service.AllService.PeerService.List(1, 99999, func(tx *gorm.DB) {
-		//可以公开的情报
-		tx.Select("id,version")
+		//可以公开的情报 + онлайн-статус для адресной книги
+		tx.Select("id,version,last_online_time,last_online_ip")
 		tx.Where("id in (?)", f.Ids)
 	})
 	response.Success(c, res)
