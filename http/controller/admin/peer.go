@@ -6,6 +6,7 @@ import (
 	"github.com/lejianwen/rustdesk-api/v2/http/request/admin"
 	"github.com/lejianwen/rustdesk-api/v2/http/response"
 	"github.com/lejianwen/rustdesk-api/v2/service"
+	"github.com/lejianwen/rustdesk-api/v2/utils"
 	"gorm.io/gorm"
 	"strconv"
 	"time"
@@ -150,6 +151,47 @@ func (ct *Peer) Update(c *gin.Context) {
 	u := f.ToPeer()
 	err := service.AllService.PeerService.Update(u)
 	if err != nil {
+		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())
+		return
+	}
+	response.Success(c, nil)
+}
+
+// Wol 唤醒设备 Wake-on-LAN
+// @Tags 设备
+// @Summary 唤醒设备(WoL)
+// @Description 通过 MAC 发送 magic packet 唤醒设备
+// @Accept  json
+// @Produce  json
+// @Param body body admin.PeerForm true "设备信息(row_id)"
+// @Success 200 {object} response.Response
+// @Failure 500 {object} response.Response
+// @Router /admin/peer/wol [post]
+// @Security token
+func (ct *Peer) Wol(c *gin.Context) {
+	f := &admin.PeerForm{}
+	if err := c.ShouldBindJSON(f); err != nil {
+		response.Fail(c, 101, response.TranslateMsg(c, "ParamsError")+err.Error())
+		return
+	}
+	if f.RowId == 0 {
+		response.Fail(c, 101, response.TranslateMsg(c, "ParamsError"))
+		return
+	}
+	p := service.AllService.PeerService.InfoByRowId(f.RowId)
+	if p.RowId == 0 {
+		response.Fail(c, 101, response.TranslateMsg(c, "ItemNotFound"))
+		return
+	}
+	mac := p.Mac
+	if mac == "" {
+		mac = f.Mac
+	}
+	if mac == "" {
+		response.Fail(c, 101, "MAC address is empty")
+		return
+	}
+	if err := utils.SendWol(mac); err != nil {
 		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())
 		return
 	}
