@@ -67,7 +67,8 @@ func (ct *User) Create(c *gin.Context) {
 		response.Fail(c, 101, response.TranslateMsg(c, "OperationFailed")+err.Error())
 		return
 	}
-	response.Success(c, nil)
+	// id нужен панели, чтобы сразу применить введённый пароль (changePwd)
+	response.Success(c, gin.H{"id": u.Id})
 }
 
 // List 列表
