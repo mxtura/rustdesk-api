@@ -232,8 +232,10 @@ func (ct *Peer) SimpleData(c *gin.Context) {
 		return
 	}
 	res := service.AllService.PeerService.List(1, 99999, func(tx *gorm.DB) {
-		//可以公开的情报 + онлайн-статус для адресной книги
-		tx.Select("id,version,last_online_time,last_online_ip")
+		// Только публичные поля: id, версия и метка последнего выхода на связь
+		// (нужна адресной книге для статуса «онлайн»). Адрес last_online_ip здесь
+		// отдавать нельзя — маршрут доступен любому вошедшему пользователю.
+		tx.Select("id,version,last_online_time")
 		tx.Where("id in (?)", f.Ids)
 	})
 	response.Success(c, res)
